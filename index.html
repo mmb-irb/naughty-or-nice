@@ -48,11 +48,15 @@ h1{font-size:clamp(40px,11vw,54px);color:var(--gold2);text-align:center;text-sha
 .tag h2{font-size:clamp(30px,8vw,38px);color:var(--red)}
 .tag p{margin:6px 0 16px;color:var(--muted);font-size:16px}
 label{display:block;font-weight:800;font-size:15px;margin-bottom:6px;color:var(--pine)}
-input,select{width:100%;font:600 18px Nunito,sans-serif;color:var(--ink);background:#fff;border:2px solid var(--line);
+input{width:100%;font:600 18px Nunito,sans-serif;color:var(--ink);background:#fff;border:2px solid var(--line);
   border-radius:12px;padding:12px 14px;min-height:52px;outline:none;transition:border-color .2s,box-shadow .2s}
-select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--red) 50%),linear-gradient(135deg,var(--red) 50%,transparent 50%);
-  background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:40px}
-input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(242,193,78,.35)}
+input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(242,193,78,.35)}
+.opts{list-style:none;margin:6px 0 0;padding:6px;background:#fff;border:2px solid var(--line);border-radius:12px;
+  max-height:300px;overflow:auto;box-shadow:0 10px 24px rgba(0,0,0,.18)}
+.opts[hidden]{display:none}
+.opts li{padding:10px 12px;border-radius:8px;cursor:pointer;color:var(--ink);font-weight:700;line-height:1.3}
+.opts li small{display:block;color:var(--muted);font-weight:400;font-size:13px;margin-top:2px}
+.opts li[aria-selected=true]{background:#fbeccf}
 .err{color:var(--red);font-size:14px;min-height:20px;margin:6px 0 0;font-weight:700}
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;margin-top:10px;border:0;border-radius:14px;
   font:800 18px Nunito,sans-serif;color:#fff;cursor:pointer;background:linear-gradient(180deg,var(--red2),var(--red));
@@ -92,10 +96,6 @@ input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(242,
 .quote{font-size:19px;line-height:1.55;margin:0 0 16px;font-weight:600}
 .quote::before{content:"“";font-family:"Mountains of Christmas",cursive;font-size:54px;line-height:0;vertical-align:-20px;color:var(--gold);margin-right:4px}
 .meta{border-top:2px dashed var(--line);padding-top:12px;font-size:14px;color:var(--muted)}
-.meter{height:12px;border-radius:99px;background:#d9efe3;overflow:hidden;margin:6px 0 4px;display:flex}
-.meter i{display:block;height:100%;background:var(--red)}
-.meter-l{display:flex;justify-content:space-between;font-size:13px;font-weight:700}
-.meter-l span:first-child{color:var(--red)}.meter-l span:last-child{color:#18794e}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}
 .row .btn{margin-top:0;font-size:16px}
 .toast{font-size:14px;color:#18794e;font-weight:700;min-height:20px;text-align:center;margin-top:8px}
@@ -119,27 +119,13 @@ footer b{color:var(--gold2)}
       <div class="ribbon"></div>
       <div class="tag-inner">
         <h2>Label your sample</h2>
-        <p>Every good experiment starts with a properly labelled tube. Write your name on the tag.</p>
+        <p>Every good experiment starts with a properly labelled tube. Write your name on the tag and pick it from Santa's list.</p>
         <label for="nm">Your name</label>
-        <input id="nm" maxlength="40" placeholder="e.g. Rudolph" enterkeyhint="next">
-        <p class="err" id="e1"></p>
-        <button class="btn" type="submit">Submit sample</button>
-      </div>
-    </form>
-  </section>
-
-  <!-- STEP 2: department -->
-  <section class="step" id="s2">
-    <form class="tag" id="f2">
-      <div class="ribbon"></div>
-      <div class="tag-inner">
-        <h2>Where do you work?</h2>
-        <p class="hello">Sample <b id="hi"></b> received. Now tell the elves your department, so they can load the right reference list.</p>
-        <label for="dp">Department</label>
-        <select id="dp"></select>
-        <p class="err" id="e2"></p>
-        <button class="btn" type="submit">Run the assay</button>
-        <button class="back" type="button" id="b2">← Change name</button>
+        <input id="nm" maxlength="60" placeholder="Loading Santa's list…" enterkeyhint="go"
+          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="opts">
+        <ul class="opts" id="opts" role="listbox" aria-label="Names on Santa's list" hidden></ul>
+        <p class="err" id="e1" aria-live="polite"></p>
+        <button class="btn" type="submit" id="go">Run the assay</button>
       </div>
     </form>
   </section>
@@ -169,10 +155,7 @@ footer b{color:var(--gold2)}
         <div class="stamp" id="stp"></div>
         <p class="quote" id="q"></p>
         <div class="meta">
-          <div>Department naughtiness index</div>
-          <div class="meter"><i id="mt"></i></div>
-          <div class="meter-l"><span id="mn"></span><span id="mc"></span></div>
-          <p style="margin:10px 0 0" id="method"></p>
+          <p style="margin:0" id="method"></p>
         </div>
         <div class="row">
           <button class="btn" type="button" id="again">New sample</button>
@@ -189,189 +172,17 @@ footer b{color:var(--gold2)}
 <script>
 {
 /* ============================================================
-   EDIT HERE ✦ settings and quotes
+   EDIT HERE ✦ settings
    ------------------------------------------------------------
-   DEFAULT_NICE: initials that land on the nice list unless a
-   department sets its own "niceLetters" string. Every other letter is
-   naughty (so by default A–K are naughty, L–Z are nice).
-   Initials that aren't A–Z (numbers, emoji…) get the nice list.
-   Each quote is shown as:
-     "Your place is in the naughty list because " + quote
-     "Your place is in the nice list because "    + quote
+   The people, their list (good / naughty) and their quotes are read
+   from santas_list.csv, next to this page. To change a quote, edit
+   that file, then commit and push.
+   MIN_CHARS: letters to type before names are suggested.
+   MAX_SUGGESTIONS: how many names are suggested at once.
    ============================================================ */
-const DEFAULT_NICE = "LMNOPQRSTUVWXYZ";
-const NAUGHTY_PREFIX = "Your place is in the naughty list because ";
-const NICE_PREFIX    = "Your place is in the nice list because ";
-
-const DEPTS = [
- { id:"aging", group:"Research programmes", name:"Aging and Metabolism",
-   niceLetters: DEFAULT_NICE,
-   naughty:[
-    "you told your mice it was “intermittent fasting” when you just forgot to order the chow.",
-    "you keep calling your third coffee of the morning “a metabolic intervention”.",
-    "you hid the last turrón in the -80 and labelled it “DO NOT THAW”.",
-    "you extended the lifespan of a worm, but not the lifespan of the shared pipettes."],
-   nice:[
-    "you brought birthday cake for everyone, even though sugar is technically your research topic.",
-    "you kept every C. elegans plate alive through the whole holiday rota.",
-    "you explained autophagy at Christmas dinner and nobody fell asleep.",
-    "you defrosted the cold room before anyone had to ask."]},
-
- { id:"cancer", group:"Research programmes", name:"Cancer Science",
-   niceLetters:"ABCDLMNOPRSTUV",
-   naughty:[
-    "you booked the flow cytometer for eight hours and used it for twenty minutes.",
-    "your organoids have a better social life than you this December.",
-    "you said “quick question” at lab meeting and it lasted forty-five minutes.",
-    "you left a mystery tube in the shared fridge labelled only “X”."],
-   nice:[
-    "you shared your antibodies without asking for a co-authorship.",
-    "you split everyone's cells before the long weekend so nobody had to come in.",
-    "you taught the new student western blots with the patience of an elf.",
-    "you noticed the incubator CO₂ alarm before it became everyone's problem."]},
-
- { id:"disease", group:"Research programmes", name:"Mechanisms of Disease",
-   niceLetters: DEFAULT_NICE,
-   naughty:[
-    "your flies escaped and are now decorating the Christmas tree in the corridor.",
-    "you have described your knockout phenotype as “subtle” for the fourth year running.",
-    "you used the last of the agarose and did not order more.",
-    "you booked the “Christmas party” in the shared calendar right on top of everyone's microscope slot."],
-   nice:[
-    "you labelled every tube with the date, your initials and a tiny snowman.",
-    "you flipped other people's fly vials while they were on holiday.",
-    "you shared a protocol where every single step was actually written down.",
-    "you brought the good croissants to journal club."]},
-
- { id:"imaging", group:"Core facilities", name:"Imaging & Histopathology (ADM, Histopathology)",
-   niceLetters:"AEIMNORS",
-   naughty:[
-    "you left immersion oil all over the 63x objective. Again.",
-    "you said someone's confocal images were “fine”, and they were very much not fine.",
-    "you photoshopped a snowflake into a figure “just for the poster”.",
-    "you adjusted the brightness until the negative control was festive."],
-   nice:[
-    "you rescued a frozen time-lapse at 11 pm on a Friday.",
-    "you cleaned the objectives without being reminded.",
-    "you cut four hundred sections without a single wrinkle.",
-    "you turned someone's blurry blob into something that looks like a journal cover."]},
-
- { id:"omics", group:"Core facilities", name:"Genomics & Omics (Genomics, Spatial Omics, Proteomics)",
-   niceLetters:"BCDGLMNOPRSTV",
-   naughty:[
-    "you said “the run will be back tomorrow” three weeks ago.",
-    "you tried to send a 40 GB file by email.",
-    "your mass spec queue is longer than Santa's list.",
-    "you named the file final_FINAL_v7_reallyfinal.raw."],
-   nice:[
-    "you returned the data with a README nobody had to beg for.",
-    "you squeezed one extra sample onto the flow cell for a desperate PhD student.",
-    "you explained batch effects without making anyone cry.",
-    "you checked the barcodes twice, just like Santa."]},
-
- { id:"comp", group:"Core facilities", name:"Computational & Screening (Biostats/Bioinfo, Protein Expression, Drug Screening)",
-   niceLetters:"ACGTU",   /* only the letters of the genetic code pass QC */
-   naughty:[
-    "you said “it works on my machine” to a wet-lab colleague in tears.",
-    "you launched a 500-core job on Friday evening and blocked the whole queue for Christmas.",
-    "your p-value was 0.049 and you didn't ask any questions.",
-    "you screened 100,000 compounds and not one of them was a gingerbread cookie."],
-   nice:[
-    "you made someone a beautiful figure the night before their talk.",
-    "you purified a protein that everybody swore would never express.",
-    "you commented your code. Actually commented it.",
-    "you answered “can you just quickly run a stats test?” with a smile."]},
-
- { id:"animals", group:"Core facilities", name:"Animal Models (Mouse Mutant, Drosophila Injection)",
-   niceLetters:"ABCDEFGHLMNOPRSTVWY",
-   naughty:[
-    "your colony spreadsheet has fourteen tabs and not one legend.",
-    "you named a new mouse line after your ex.",
-    "you booked the injection set-up the day before your holidays and then left.",
-    "you told the flies they were getting a Christmas present and it was just new food."],
-   nice:[
-    "you know every mouse by its ear tag and say good morning to each of them.",
-    "you saved a precious line from extinction over the bank holiday.",
-    "you injected embryos for a project that wasn't even yours.",
-    "you treat the animals better than most people treat their PIs."]},
-
- { id:"finance", group:"Administration", name:"Finance and Purchasing",
-   niceLetters:"EMPRV",
-   naughty:[
-    "you rejected Santa's reindeer-feed order because it didn't come with three quotes.",
-    "you asked for the invoice, the pro-forma, and the invoice of the invoice.",
-    "you closed the budget lines on 1 December and the sleigh ran out of fuel.",
-    "you made the elves fill in a form to request the form."],
-   nice:[
-    "you rescued an urgent antibody order from the depths of the purchasing system.",
-    "you found the missing money in a grant just in time.",
-    "you answered a purchasing question on a Friday afternoon.",
-    "you approved the panettone budget without asking for a justification."]},
-
- { id:"hr", group:"Administration", name:"Human Resources and Academic Affairs",
-   niceLetters:"ABCDEFGHIJKLMNOPRSTUVWY",
-   naughty:[
-    "you asked Santa for his NIE, his A1 certificate and three photocopies of his passport.",
-    "the welcome pack for new elves is longer than a PhD thesis.",
-    "you made the reindeer clock in and out."],
-   nice:[
-    "you helped Suchandra with her allergy attack on her first day at the IRB.",
-    "you sorted out a visa faster than a PCR.",
-    "you knew every new student's name by the end of their first week.",
-    "you turned a terrifying contract extension into one friendly email.",
-    "you made the PhD retreat actually fun."]},
-
- { id:"funding", group:"Administration", name:"Innovation and Competitive Funding",
-   niceLetters:"ABCDEGHMNOPRS",
-   naughty:[
-    "you sent the grant draft back with 27 tracked-change comments on Christmas Eve.",
-    "you used the word “impact” 46 times in one paragraph.",
-    "your internal deadline was two weeks before the real one, and everyone noticed.",
-    "you asked Santa for a Gantt chart of the night of the 24th."],
-   nice:[
-    "you got a grant submitted with four minutes to spare.",
-    "you translated a postdoc's science into funder language without losing the science.",
-    "you found the call that fitted the project perfectly.",
-    "you made a budget justification read like a novel."]},
-
- { id:"comms", group:"Administration", name:"Fundraising, Communication & Marketing",
-   niceLetters:"ABCDEFGHIJLMNOPRSTUVWY",
-   naughty:[
-    "you asked a scientist to explain their work for a ten-year-old, then cut it to one post.",
-    "you took 47 group photos and picked the one where everyone has their eyes closed.",
-    "you made the whole lab put on white coats for a photo, including the computational people.",
-    "you wrote “breakthrough” in a headline about a modest p-value."],
-   nice:[
-    "you made a computational paper look exciting on Instagram.",
-    "you got our science into the newspaper without a single error.",
-    "you organised the open day like a Christmas miracle.",
-    "you made the donors cry happy tears."]},
-
- { id:"its", group:"Administration", name:"IT and General Infrastructures",
-   niceLetters:"T",
-   naughty:[
-    "you left too many tickets from Orozco lab unanswered.",
-    "you answered “have you tried turning it off and on again?” about a broken -80 freezer.",
-    "you changed the Wi-Fi password on the morning of the Christmas party.",
-    "you forced a password reset with fourteen special characters on Christmas Eve.",
-    "the heating on our floor still thinks it's August."],
-   nice:[
-    "you fixed the printer on the first try. A genuine Christmas miracle.",
-    "you rescued a hard drive holding four years of PhD data.",
-    "you closed a ticket before it was even opened.",
-    "you set up the cluster account before the newcomer even asked."]},
-
- { id:"guest", group:"Other", name:"Visitor / elf of unknown origin",
-   niceLetters: DEFAULT_NICE,
-   naughty:[
-    "you came for the free turrón and stayed for the free turrón.",
-    "you scanned a QR code on a door without reading the safety data sheet.",
-    "you don't work here and still found the coffee machine in under a minute."],
-   nice:[
-    "you stopped to admire our door, which shows excellent taste.",
-    "you are our guest, and Santa is a polite host.",
-    "you read this far into a Christmas assay. That's dedication."]}
-];
+const DATA_URL = "santas_list.csv";
+const MIN_CHARS = 2;
+const MAX_SUGGESTIONS = 8;
 
 const STATUS = [
   "Centrifuging the cookies at 12,000 rpm…",
@@ -384,78 +195,138 @@ const STATUS = [
 /* ================= end of editable part ================= */
 
 const $ = id => document.getElementById(id);
-const steps = ["s1","s2","s3","s4"];
+const steps = ["s1","s3","s4"];
 const show = id => { document.body.dataset.step = id; steps.forEach(s => $(s).classList.toggle("on", s === id)); window.scrollTo({top:0,behavior:"smooth"}); };
-const pick = a => a[Math.floor(Math.random()*a.length)];
-let who = "", last = "";
-
-/* dropdown, grouped */
-const groups = [...new Set(DEPTS.map(d => d.group))];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-$("dp").innerHTML = '<option value="">Choose your department…</option>' +
-  groups.map(g => '<optgroup label="'+esc(g)+'">' +
-    DEPTS.filter(d => d.group === g).map(d => '<option value="'+d.id+'">'+esc(d.name)+'</option>').join("") +
-  '</optgroup>').join("");
+/* lower case, accents stripped (Àlex → alex, Núria → nuria) */
+const fold = s => s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim().replace(/\s+/g," ");
+const inp = $("nm"), box = $("opts"), go = $("go");
+let people = [], chosen = null, opts = [], active = -1, last = "";
 
-/* first letter, accents stripped (Àlex → A, Núria → N) */
-function initial(name){
-  const c = name.trim().normalize("NFD").replace(/[̀-ͯ]/g,"").charAt(0).toUpperCase();
-  return /[A-Z]/.test(c) ? c : "";
+/* minimal CSV reader: quoted fields, "" escapes, commas and newlines inside quotes */
+function parseCSV(text){
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i+1] === '"') { f += '"'; i++; } else q = false; }
+      else f += c;
+    }
+    else if (c === '"') q = true;
+    else if (c === ",") { row.push(f); f = ""; }
+    else if (c === "\n") { row.push(f); rows.push(row); row = []; f = ""; }
+    else if (c !== "\r") f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  const head = rows.shift();
+  return rows.map(r => {
+    if (r.length !== head.length) throw new Error("bad CSV row: " + r.join(","));
+    return Object.fromEntries(head.map((h, i) => [h, r[i]]));
+  });
 }
+
+/* job and group, or when an alumnus left */
+const about = p => [p.job_title, p.group || (p.left_date && "left " + p.left_date)].filter(Boolean).join(" · ");
+
+inp.disabled = go.disabled = true;
+fetch(DATA_URL)
+  .then(r => { if (!r.ok) throw new Error(DATA_URL + " answered HTTP " + r.status); return r.text(); })
+  .then(t => {
+    people = parseCSV(t).map(p => {
+      if (p.list !== "good" && p.list !== "naughty") throw new Error("unknown list “" + p.list + "” for " + p.name);
+      return {...p, key: fold(p.name)};
+    });
+    inp.disabled = go.disabled = false;
+    inp.placeholder = "Start typing your name…";
+    inp.focus();
+  })
+  .catch(err => { $("e1").textContent = "Santa's list could not be loaded (" + err.message + ")."; throw err; });
+
+/* names starting with the text first, then a word starting with it, then anywhere */
+function search(text){
+  const k = fold(text);
+  if (k.length < MIN_CHARS) return [];
+  const rank = p => p.key.startsWith(k) ? 0 : (" " + p.key).includes(" " + k) ? 1 : p.key.includes(k) ? 2 : 3;
+  return people.map(p => [rank(p), p]).filter(x => x[0] < 3)
+    .sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name))
+    .slice(0, MAX_SUGGESTIONS).map(x => x[1]);
+}
+
+function paint(){
+  [...box.children].forEach((li, i) => li.setAttribute("aria-selected", String(i === active)));
+  if (active >= 0) { inp.setAttribute("aria-activedescendant", "o" + active); box.children[active].scrollIntoView({block:"nearest"}); }
+  else inp.removeAttribute("aria-activedescendant");
+}
+
+function render(){
+  opts = search(inp.value); active = opts.length ? 0 : -1;
+  box.innerHTML = opts.map((p, i) => '<li role="option" id="o' + i + '">' + esc(p.name) + (about(p) ? '<small>' + esc(about(p)) + '</small>' : '') + '</li>').join("");
+  box.hidden = !opts.length;
+  inp.setAttribute("aria-expanded", String(opts.length > 0));
+  paint();
+  $("e1").textContent = fold(inp.value).length >= MIN_CHARS && !opts.length ? "Nobody by that name on Santa's list." : "";
+}
+
+function choose(p){
+  chosen = p; inp.value = p.name;
+  opts = []; active = -1; box.innerHTML = ""; box.hidden = true;
+  inp.setAttribute("aria-expanded", "false"); inp.removeAttribute("aria-activedescendant");
+  $("e1").textContent = "";
+}
+
+inp.addEventListener("input", () => { chosen = null; render(); });
+inp.addEventListener("keydown", e => {
+  if (box.hidden) return;
+  if (e.key === "ArrowDown") { e.preventDefault(); active = (active + 1) % opts.length; paint(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); active = (active - 1 + opts.length) % opts.length; paint(); }
+  else if (e.key === "Enter" && active >= 0) { e.preventDefault(); choose(opts[active]); }
+  else if (e.key === "Escape") { box.hidden = true; inp.setAttribute("aria-expanded", "false"); }
+});
+/* mousedown, not click, so the input keeps focus */
+box.addEventListener("mousedown", e => {
+  const li = e.target.closest("li"); if (!li) return;
+  e.preventDefault(); choose(opts[[...box.children].indexOf(li)]);
+});
+inp.addEventListener("blur", () => { box.hidden = true; inp.setAttribute("aria-expanded", "false"); });
+inp.addEventListener("focus", () => { if (!chosen && opts.length) { box.hidden = false; inp.setAttribute("aria-expanded", "true"); } });
 
 $("f1").addEventListener("submit", e => {
   e.preventDefault();
-  const v = $("nm").value.trim().replace(/\s+/g," ");
-  if (!v) { $("e1").textContent = "Unlabelled samples are discarded. Please write your name."; $("nm").focus(); return; }
-  $("e1").textContent = ""; who = v; $("hi").textContent = v;
-  show("s2"); setTimeout(() => $("dp").focus(), 350);
-});
-$("b2").addEventListener("click", () => { show("s1"); $("nm").focus(); });
-
-$("f2").addEventListener("submit", e => {
-  e.preventDefault();
-  const d = DEPTS.find(x => x.id === $("dp").value);
-  if (!d) { $("e2").textContent = "The elves need a department to load the right reference list."; return; }
-  $("e2").textContent = "";
-  run(d);
+  if (!chosen) chosen = people.find(p => p.key === fold(inp.value)) || null;
+  if (!chosen) {
+    $("e1").textContent = fold(inp.value) ? "Pick your name from the list. Santa only tests samples he has on file." : "Unlabelled samples are discarded. Please write your name.";
+    inp.focus(); return;
+  }
+  run(chosen);
 });
 
-function run(d){
+function run(p){
   show("s3");
   const quick = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const lines = [...STATUS].sort(() => Math.random()-.5).slice(0,3).concat(STATUS[STATUS.length-1]);
   let i = 0; $("pb").style.width = "0";
   const tick = () => {
     $("st").textContent = lines[i]; $("pb").style.width = ((i+1)/lines.length*100)+"%";
-    if (++i < lines.length) setTimeout(tick, quick ? 150 : 750); else setTimeout(() => result(d), quick ? 150 : 650);
+    if (++i < lines.length) setTimeout(tick, quick ? 150 : 750); else setTimeout(() => result(p), quick ? 150 : 650);
   };
   tick();
 }
 
-function result(d){
-  const L = initial(who);
-  const niceSet = (d.niceLetters || DEFAULT_NICE).toUpperCase();
-  const isNice = !L || niceSet.includes(L);
-  const q = (isNice ? NICE_PREFIX : NAUGHTY_PREFIX) + pick(isNice ? d.nice : d.naughty);
-  last = who + ": " + q;
+function result(p){
+  const isNice = p.list === "good";
+  last = p.name + ": " + (isNice ? "NICE" : "NAUGHTY") + ". " + p.quote;
   $("sid").textContent = "Sample SNT-" + Math.floor(1000 + Math.random()*9000);
-  $("dname").textContent = d.name;
-  $("rn").textContent = who;
+  $("dname").textContent = about(p);
+  $("rn").textContent = p.name;
   const s = $("stp"); s.className = "stamp " + (isNice ? "nice" : "naughty"); s.textContent = isNice ? "NICE" : "NAUGHTY";
   void s.offsetWidth; s.classList.add("go");
-  $("q").textContent = q;
-  const nn = 26 - [...new Set(niceSet.replace(/[^A-Z]/g,""))].length;
-  const pct = Math.round(nn/26*100);
-  $("mt").style.width = pct + "%";
-  $("mn").textContent = pct + "% naughty"; $("mc").textContent = (100-pct) + "% nice";
-  $("method").textContent = L
-    ? "Methods: initial “" + L + "” screened against the " + d.name.split(" (")[0] + " reference list. Result: " + (isNice ? "nice" : "naughty") + "."
-    : "Methods: your initial confused the elves, so Santa gave you the benefit of the doubt.";
+  $("q").textContent = p.quote;
+  $("method").textContent = "Methods: sample matched against Santa's reference list of " + people.length + " people. Result: " + (isNice ? "nice" : "naughty") + ".";
   $("tt").textContent = "";
   show("s4");
 }
 
-$("again").addEventListener("click", () => { $("nm").value = ""; $("dp").value = ""; show("s1"); $("nm").focus(); });
+$("again").addEventListener("click", () => { chosen = null; inp.value = ""; render(); show("s1"); inp.focus(); });
 $("cp").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(last + " (Santa's Lab, IRB Barcelona)"); $("tt").textContent = "Copied. Go and show your PI."; }
   catch(_) { $("tt").textContent = "Couldn't copy here. Take a screenshot instead!"; }
