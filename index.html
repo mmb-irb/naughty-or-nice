@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naughty or Nice Assay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, cheeky, festive; a science lab that has been taken over by Santa's elves.
+   IDEA: an official lab assay (sample tube → protocol → stamped result sheet) run by Santa's Lab at IRB.
+   PICTURE: a Christmas tree with a DNA double-helix garland, under falling snow and fairy lights.
+   COLOUR and TYPE: pine night green, cranberry red, gold; Mountains of Christmas for titles, Nunito for text.
+   LAYOUT: one centred column, phone first; each step is one card that slides in. */
+:root{
+  --pine:#0d3326;--pine2:#164a37;--night:#071d16;
+  --red:#c8102e;--red2:#e23a4f;--gold:#f2c14e;--gold2:#ffdf8a;
+  --snow:#fdfaf2;--paper:#fffdf6;--ink:#1d2a24;--muted:#5b6b63;--line:#e9e0c9;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--night)}
+body{margin:0;color:var(--snow);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;
+  background:radial-gradient(120% 70% at 50% 0%,#1d5a43 0%,var(--pine) 45%,var(--night) 100%) fixed;}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.lights{position:relative;z-index:1;height:54px;width:100%;display:block}
+.bulb{animation:tw 2.4s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:1}50%{opacity:.45}}
+main{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:0 16px 40px}
+h1,h2,.script{font-family:"Mountains of Christmas",cursive;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(40px,11vw,54px);color:var(--gold2);text-align:center;text-shadow:0 3px 0 #6b1020,0 6px 18px rgba(0,0,0,.4)}
+.kicker{text-align:center;color:#cfe5d8;margin:6px 0 0;font-size:15px}
+.tree{display:block;width:min(240px,60vw);height:auto;margin:10px auto -6px;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+.tree{transition:width .4s}body[data-step]:not([data-step=s1]) .tree{width:min(130px,34vw)}
+.step{display:none;animation:in .45s cubic-bezier(.2,.8,.2,1)}
+.step.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+
+/* gift tag */
+.tag{position:relative;background:var(--paper);color:var(--ink);border-radius:18px 18px 18px 18px;
+  padding:26px 22px 22px;margin-top:18px;box-shadow:0 14px 30px rgba(0,0,0,.35);
+  background-image:repeating-linear-gradient(135deg,transparent 0 14px,rgba(200,16,46,.05) 14px 28px)}
+.tag::before{content:"";position:absolute;left:50%;top:-14px;width:28px;height:28px;margin-left:-14px;border-radius:50%;
+  background:var(--pine);border:5px solid var(--gold)}
+.ribbon{position:absolute;top:0;bottom:0;left:18px;width:14px;background:var(--red);border-radius:0;opacity:.9}
+.tag-inner{padding-left:26px}
+.tag h2{font-size:clamp(30px,8vw,38px);color:var(--red)}
+.tag p{margin:6px 0 16px;color:var(--muted);font-size:16px}
+label{display:block;font-weight:800;font-size:15px;margin-bottom:6px;color:var(--pine)}
+input,select{width:100%;font:600 18px Nunito,sans-serif;color:var(--ink);background:#fff;border:2px solid var(--line);
+  border-radius:12px;padding:12px 14px;min-height:52px;outline:none;transition:border-color .2s,box-shadow .2s}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--red) 50%),linear-gradient(135deg,var(--red) 50%,transparent 50%);
+  background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:40px}
+input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(242,193,78,.35)}
+.err{color:var(--red);font-size:14px;min-height:20px;margin:6px 0 0;font-weight:700}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;margin-top:10px;border:0;border-radius:14px;
+  font:800 18px Nunito,sans-serif;color:#fff;cursor:pointer;background:linear-gradient(180deg,var(--red2),var(--red));
+  box-shadow:0 5px 0 #7d0a1c,0 10px 20px rgba(0,0,0,.25);transition:transform .1s,box-shadow .1s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #7d0a1c}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.btn.ghost{background:transparent;color:var(--pine);box-shadow:none;border:2px solid var(--pine)}
+.btn.ghost:active{transform:none}
+.back{background:none;border:0;color:var(--muted);font:700 15px Nunito,sans-serif;cursor:pointer;padding:10px 0 0;min-height:44px}
+.hello{font-size:16px;color:var(--muted);margin:0 0 14px}
+.hello b{color:var(--red)}
+
+/* loading */
+.lab{text-align:center;padding:26px 8px}
+.flask{width:120px;height:140px;display:block;margin:0 auto 12px}
+.bub{animation:rise 1.6s ease-in infinite}
+.bub:nth-child(2){animation-delay:.5s}.bub:nth-child(3){animation-delay:1s}
+@keyframes rise{from{transform:translateY(0);opacity:1}to{transform:translateY(-46px);opacity:0}}
+.bar{height:14px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden;margin:18px auto 10px;max-width:340px}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:repeating-linear-gradient(45deg,var(--red) 0 10px,#fff 10px 20px);transition:width .35s}
+.status{min-height:52px;color:#dcebe2;font-size:16px}
+
+/* result sheet */
+.sheet{position:relative;background:var(--paper);color:var(--ink);border-radius:16px;margin-top:18px;overflow:hidden;
+  box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.sheet header{background:var(--pine2);color:var(--gold2);padding:12px 18px;display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.sheet header .script{font-size:26px}
+.sheet header small{color:#cfe5d8;font-size:13px;white-space:nowrap}
+.sheet .body{padding:20px 20px 22px;background-image:repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px);background-position:0 12px}
+.who{font-size:14px;color:var(--muted);margin:0}
+.name{font-family:"Mountains of Christmas",cursive;font-size:clamp(40px,12vw,56px);line-height:1.05;margin:2px 0 10px;color:var(--pine);overflow-wrap:anywhere}
+.stamp{display:inline-block;font:800 clamp(26px,8vw,34px)/1 Nunito,sans-serif;letter-spacing:.04em;padding:8px 16px;border:5px solid currentColor;border-radius:10px;
+  transform:rotate(-8deg);margin:4px 0 14px;background:rgba(255,255,255,.6)}
+.stamp.naughty{color:var(--red)}.stamp.nice{color:#18794e}
+.stamp.go{animation:slam .55s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes slam{from{transform:rotate(-8deg) scale(2.6);opacity:0}to{transform:rotate(-8deg) scale(1);opacity:1}}
+.quote{font-size:19px;line-height:1.55;margin:0 0 16px;font-weight:600}
+.quote::before{content:"“";font-family:"Mountains of Christmas",cursive;font-size:54px;line-height:0;vertical-align:-20px;color:var(--gold);margin-right:4px}
+.meta{border-top:2px dashed var(--line);padding-top:12px;font-size:14px;color:var(--muted)}
+.meter{height:12px;border-radius:99px;background:#d9efe3;overflow:hidden;margin:6px 0 4px;display:flex}
+.meter i{display:block;height:100%;background:var(--red)}
+.meter-l{display:flex;justify-content:space-between;font-size:13px;font-weight:700}
+.meter-l span:first-child{color:var(--red)}.meter-l span:last-child{color:#18794e}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}
+.row .btn{margin-top:0;font-size:16px}
+.toast{font-size:14px;color:#18794e;font-weight:700;min-height:20px;text-align:center;margin-top:8px}
+footer{position:relative;z-index:1;text-align:center;color:#b9d3c5;font-size:14px;padding:6px 16px 30px;max-width:520px;margin:0 auto}
+footer b{color:var(--gold2)}
+@media (prefers-reduced-motion:reduce){.step,.stamp.go,.bulb,.bub{animation:none}#snow{display:none}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<svg class="lights" id="lights" viewBox="0 0 400 54" preserveAspectRatio="none" aria-hidden="true"></svg>
+
+<main>
+  <h1>Naughty or Nice?</h1>
+  <p class="kicker">The official IRB Barcelona Christmas assay. Peer-reviewed by Santa.</p>
+  <svg class="tree" id="tree" viewBox="0 0 240 270" role="img" aria-label="A Christmas tree wrapped in a DNA double-helix garland"></svg>
+
+  <!-- STEP 1: name -->
+  <section class="step on" id="s1">
+    <form class="tag" id="f1" autocomplete="off">
+      <div class="ribbon"></div>
+      <div class="tag-inner">
+        <h2>Label your sample</h2>
+        <p>Every good experiment starts with a properly labelled tube. Write your name on the tag.</p>
+        <label for="nm">Your name</label>
+        <input id="nm" maxlength="40" placeholder="e.g. Rudolph" enterkeyhint="next">
+        <p class="err" id="e1"></p>
+        <button class="btn" type="submit">Submit sample</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- STEP 2: department -->
+  <section class="step" id="s2">
+    <form class="tag" id="f2">
+      <div class="ribbon"></div>
+      <div class="tag-inner">
+        <h2>Where do you work?</h2>
+        <p class="hello">Sample <b id="hi"></b> received. Now tell the elves your department, so they can load the right reference list.</p>
+        <label for="dp">Department</label>
+        <select id="dp"></select>
+        <p class="err" id="e2"></p>
+        <button class="btn" type="submit">Run the assay</button>
+        <button class="back" type="button" id="b2">← Change name</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- STEP 3: loading -->
+  <section class="step" id="s3">
+    <div class="lab">
+      <svg class="flask" viewBox="0 0 120 140" aria-hidden="true">
+        <g fill="#fff" opacity=".85"><circle class="bub" cx="52" cy="92" r="5"/><circle class="bub" cx="66" cy="100" r="4"/><circle class="bub" cx="60" cy="88" r="3"/></g>
+        <path d="M46 10h28v34l34 70a10 10 0 0 1-9 14H21a10 10 0 0 1-9-14l34-70z" fill="rgba(255,255,255,.12)" stroke="#fdfaf2" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M30 78h60l16 36a8 8 0 0 1-7 11H21a8 8 0 0 1-7-11z" fill="#c8102e"/>
+        <rect x="40" y="4" width="40" height="10" rx="4" fill="#f2c14e"/>
+      </svg>
+      <h2 class="script" style="font-size:34px;color:var(--gold2)">Running the assay…</h2>
+      <div class="bar"><i id="pb"></i></div>
+      <p class="status" id="st" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- STEP 4: result -->
+  <section class="step" id="s4">
+    <article class="sheet">
+      <header><span class="script">Santa's Lab · Result sheet</span><small id="sid"></small></header>
+      <div class="body">
+        <p class="who" id="dname"></p>
+        <p class="name" id="rn"></p>
+        <div class="stamp" id="stp"></div>
+        <p class="quote" id="q"></p>
+        <div class="meta">
+          <div>Department naughtiness index</div>
+          <div class="meter"><i id="mt"></i></div>
+          <div class="meter-l"><span id="mn"></span><span id="mc"></span></div>
+          <p style="margin:10px 0 0" id="method"></p>
+        </div>
+        <div class="row">
+          <button class="btn" type="button" id="again">New sample</button>
+          <button class="btn ghost" type="button" id="cp">Copy verdict</button>
+        </div>
+        <p class="toast" id="tt" aria-live="polite"></p>
+      </div>
+    </article>
+  </section>
+</main>
+
+<footer>Brought to you by the <b>Orozco lab door</b>. You liked it? Santa says you know what to do on the voting sheet.</footer>
+
+<script>
+{
+/* ============================================================
+   EDIT HERE ✦ settings and quotes
+   ------------------------------------------------------------
+   DEFAULT_NICE: initials that land on the nice list unless a
+   department sets its own "niceLetters" string. Every other letter is
+   naughty (so by default A–K are naughty, L–Z are nice).
+   Initials that aren't A–Z (numbers, emoji…) get the nice list.
+   Each quote is shown as:
+     "Your place is in the naughty list because " + quote
+     "Your place is in the nice list because "    + quote
+   ============================================================ */
+const DEFAULT_NICE = "LMNOPQRSTUVWXYZ";
+const NAUGHTY_PREFIX = "Your place is in the naughty list because ";
+const NICE_PREFIX    = "Your place is in the nice list because ";
+
+const DEPTS = [
+ { id:"aging", group:"Research programmes", name:"Aging and Metabolism",
+   niceLetters: DEFAULT_NICE,
+   naughty:[
+    "you told your mice it was “intermittent fasting” when you just forgot to order the chow.",
+    "you keep calling your third coffee of the morning “a metabolic intervention”.",
+    "you hid the last turrón in the -80 and labelled it “DO NOT THAW”.",
+    "you extended the lifespan of a worm, but not the lifespan of the shared pipettes."],
+   nice:[
+    "you brought birthday cake for everyone, even though sugar is technically your research topic.",
+    "you kept every C. elegans plate alive through the whole holiday rota.",
+    "you explained autophagy at Christmas dinner and nobody fell asleep.",
+    "you defrosted the cold room before anyone had to ask."]},
+
+ { id:"cancer", group:"Research programmes", name:"Cancer Science",
+   niceLetters:"ABCDLMNOPRSTUV",
+   naughty:[
+    "you booked the flow cytometer for eight hours and used it for twenty minutes.",
+    "your organoids have a better social life than you this December.",
+    "you said “quick question” at lab meeting and it lasted forty-five minutes.",
+    "you left a mystery tube in the shared fridge labelled only “X”."],
+   nice:[
+    "you shared your antibodies without asking for a co-authorship.",
+    "you split everyone's cells before the long weekend so nobody had to come in.",
+    "you taught the new student western blots with the patience of an elf.",
+    "you noticed the incubator CO₂ alarm before it became everyone's problem."]},
+
+ { id:"disease", group:"Research programmes", name:"Mechanisms of Disease",
+   niceLetters: DEFAULT_NICE,
+   naughty:[
+    "your flies escaped and are now decorating the Christmas tree in the corridor.",
+    "you have described your knockout phenotype as “subtle” for the fourth year running.",
+    "you used the last of the agarose and did not order more.",
+    "you booked the “Christmas party” in the shared calendar right on top of everyone's microscope slot."],
+   nice:[
+    "you labelled every tube with the date, your initials and a tiny snowman.",
+    "you flipped other people's fly vials while they were on holiday.",
+    "you shared a protocol where every single step was actually written down.",
+    "you brought the good croissants to journal club."]},
+
+ { id:"imaging", group:"Core facilities", name:"Imaging & Histopathology (ADM, Histopathology)",
+   niceLetters:"AEIMNORS",
+   naughty:[
+    "you left immersion oil all over the 63x objective. Again.",
+    "you said someone's confocal images were “fine”, and they were very much not fine.",
+    "you photoshopped a snowflake into a figure “just for the poster”.",
+    "you adjusted the brightness until the negative control was festive."],
+   nice:[
+    "you rescued a frozen time-lapse at 11 pm on a Friday.",
+    "you cleaned the objectives without being reminded.",
+    "you cut four hundred sections without a single wrinkle.",
+    "you turned someone's blurry blob into something that looks like a journal cover."]},
+
+ { id:"omics", group:"Core facilities", name:"Genomics & Omics (Genomics, Spatial Omics, Proteomics)",
+   niceLetters:"BCDGLMNOPRSTV",
+   naughty:[
+    "you said “the run will be back tomorrow” three weeks ago.",
+    "you tried to send a 40 GB file by email.",
+    "your mass spec queue is longer than Santa's list.",
+    "you named the file final_FINAL_v7_reallyfinal.raw."],
+   nice:[
+    "you returned the data with a README nobody had to beg for.",
+    "you squeezed one extra sample onto the flow cell for a desperate PhD student.",
+    "you explained batch effects without making anyone cry.",
+    "you checked the barcodes twice, just like Santa."]},
+
+ { id:"comp", group:"Core facilities", name:"Computational & Screening (Biostats/Bioinfo, Protein Expression, Drug Screening)",
+   niceLetters:"ACGTU",   /* only the letters of the genetic code pass QC */
+   naughty:[
+    "you said “it works on my machine” to a wet-lab colleague in tears.",
+    "you launched a 500-core job on Friday evening and blocked the whole queue for Christmas.",
+    "your p-value was 0.049 and you didn't ask any questions.",
+    "you screened 100,000 compounds and not one of them was a gingerbread cookie."],
+   nice:[
+    "you made someone a beautiful figure the night before their talk.",
+    "you purified a protein that everybody swore would never express.",
+    "you commented your code. Actually commented it.",
+    "you answered “can you just quickly run a stats test?” with a smile."]},
+
+ { id:"animals", group:"Core facilities", name:"Animal Models (Mouse Mutant, Drosophila Injection)",
+   niceLetters:"ABCDEFGHLMNOPRSTVWY",
+   naughty:[
+    "your colony spreadsheet has fourteen tabs and not one legend.",
+    "you named a new mouse line after your ex.",
+    "you booked the injection set-up the day before your holidays and then left.",
+    "you told the flies they were getting a Christmas present and it was just new food."],
+   nice:[
+    "you know every mouse by its ear tag and say good morning to each of them.",
+    "you saved a precious line from extinction over the bank holiday.",
+    "you injected embryos for a project that wasn't even yours.",
+    "you treat the animals better than most people treat their PIs."]},
+
+ { id:"finance", group:"Administration", name:"Finance and Purchasing",
+   niceLetters:"EMPRV",
+   naughty:[
+    "you rejected Santa's reindeer-feed order because it didn't come with three quotes.",
+    "you asked for the invoice, the pro-forma, and the invoice of the invoice.",
+    "you closed the budget lines on 1 December and the sleigh ran out of fuel.",
+    "you made the elves fill in a form to request the form."],
+   nice:[
+    "you rescued an urgent antibody order from the depths of the purchasing system.",
+    "you found the missing money in a grant just in time.",
+    "you answered a purchasing question on a Friday afternoon.",
+    "you approved the panettone budget without asking for a justification."]},
+
+ { id:"hr", group:"Administration", name:"Human Resources and Academic Affairs",
+   niceLetters:"ABCDEFGHIJKLMNOPRSTUVWY",
+   naughty:[
+    "you asked Santa for his NIE, his A1 certificate and three photocopies of his passport.",
+    "the welcome pack for new elves is longer than a PhD thesis.",
+    "you made the reindeer clock in and out."],
+   nice:[
+    "you helped Suchandra with her allergy attack on her first day at the IRB.",
+    "you sorted out a visa faster than a PCR.",
+    "you knew every new student's name by the end of their first week.",
+    "you turned a terrifying contract extension into one friendly email.",
+    "you made the PhD retreat actually fun."]},
+
+ { id:"funding", group:"Administration", name:"Innovation and Competitive Funding",
+   niceLetters:"ABCDEGHMNOPRS",
+   naughty:[
+    "you sent the grant draft back with 27 tracked-change comments on Christmas Eve.",
+    "you used the word “impact” 46 times in one paragraph.",
+    "your internal deadline was two weeks before the real one, and everyone noticed.",
+    "you asked Santa for a Gantt chart of the night of the 24th."],
+   nice:[
+    "you got a grant submitted with four minutes to spare.",
+    "you translated a postdoc's science into funder language without losing the science.",
+    "you found the call that fitted the project perfectly.",
+    "you made a budget justification read like a novel."]},
+
+ { id:"comms", group:"Administration", name:"Fundraising, Communication & Marketing",
+   niceLetters:"ABCDEFGHIJLMNOPRSTUVWY",
+   naughty:[
+    "you asked a scientist to explain their work for a ten-year-old, then cut it to one post.",
+    "you took 47 group photos and picked the one where everyone has their eyes closed.",
+    "you made the whole lab put on white coats for a photo, including the computational people.",
+    "you wrote “breakthrough” in a headline about a modest p-value."],
+   nice:[
+    "you made a computational paper look exciting on Instagram.",
+    "you got our science into the newspaper without a single error.",
+    "you organised the open day like a Christmas miracle.",
+    "you made the donors cry happy tears."]},
+
+ { id:"its", group:"Administration", name:"IT and General Infrastructures",
+   niceLetters:"T",
+   naughty:[
+    "you left too many tickets from Orozco lab unanswered.",
+    "you answered “have you tried turning it off and on again?” about a broken -80 freezer.",
+    "you changed the Wi-Fi password on the morning of the Christmas party.",
+    "you forced a password reset with fourteen special characters on Christmas Eve.",
+    "the heating on our floor still thinks it's August."],
+   nice:[
+    "you fixed the printer on the first try. A genuine Christmas miracle.",
+    "you rescued a hard drive holding four years of PhD data.",
+    "you closed a ticket before it was even opened.",
+    "you set up the cluster account before the newcomer even asked."]},
+
+ { id:"guest", group:"Other", name:"Visitor / elf of unknown origin",
+   niceLetters: DEFAULT_NICE,
+   naughty:[
+    "you came for the free turrón and stayed for the free turrón.",
+    "you scanned a QR code on a door without reading the safety data sheet.",
+    "you don't work here and still found the coffee machine in under a minute."],
+   nice:[
+    "you stopped to admire our door, which shows excellent taste.",
+    "you are our guest, and Santa is a polite host.",
+    "you read this far into a Christmas assay. That's dedication."]}
+];
+
+const STATUS = [
+  "Centrifuging the cookies at 12,000 rpm…",
+  "Cross-checking your ticket history…",
+  "Asking the elves on your floor what they really think…",
+  "Normalising to the reindeer control…",
+  "Sending the draft to Reviewer #2 (who is the Grinch)…",
+  "Santa is checking it twice…"
+];
+/* ================= end of editable part ================= */
+
+const $ = id => document.getElementById(id);
+const steps = ["s1","s2","s3","s4"];
+const show = id => { document.body.dataset.step = id; steps.forEach(s => $(s).classList.toggle("on", s === id)); window.scrollTo({top:0,behavior:"smooth"}); };
+const pick = a => a[Math.floor(Math.random()*a.length)];
+let who = "", last = "";
+
+/* dropdown, grouped */
+const groups = [...new Set(DEPTS.map(d => d.group))];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+$("dp").innerHTML = '<option value="">Choose your department…</option>' +
+  groups.map(g => '<optgroup label="'+esc(g)+'">' +
+    DEPTS.filter(d => d.group === g).map(d => '<option value="'+d.id+'">'+esc(d.name)+'</option>').join("") +
+  '</optgroup>').join("");
+
+/* first letter, accents stripped (Àlex → A, Núria → N) */
+function initial(name){
+  const c = name.trim().normalize("NFD").replace(/[̀-ͯ]/g,"").charAt(0).toUpperCase();
+  return /[A-Z]/.test(c) ? c : "";
+}
+
+$("f1").addEventListener("submit", e => {
+  e.preventDefault();
+  const v = $("nm").value.trim().replace(/\s+/g," ");
+  if (!v) { $("e1").textContent = "Unlabelled samples are discarded. Please write your name."; $("nm").focus(); return; }
+  $("e1").textContent = ""; who = v; $("hi").textContent = v;
+  show("s2"); setTimeout(() => $("dp").focus(), 350);
+});
+$("b2").addEventListener("click", () => { show("s1"); $("nm").focus(); });
+
+$("f2").addEventListener("submit", e => {
+  e.preventDefault();
+  const d = DEPTS.find(x => x.id === $("dp").value);
+  if (!d) { $("e2").textContent = "The elves need a department to load the right reference list."; return; }
+  $("e2").textContent = "";
+  run(d);
+});
+
+function run(d){
+  show("s3");
+  const quick = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const lines = [...STATUS].sort(() => Math.random()-.5).slice(0,3).concat(STATUS[STATUS.length-1]);
+  let i = 0; $("pb").style.width = "0";
+  const tick = () => {
+    $("st").textContent = lines[i]; $("pb").style.width = ((i+1)/lines.length*100)+"%";
+    if (++i < lines.length) setTimeout(tick, quick ? 150 : 750); else setTimeout(() => result(d), quick ? 150 : 650);
+  };
+  tick();
+}
+
+function result(d){
+  const L = initial(who);
+  const niceSet = (d.niceLetters || DEFAULT_NICE).toUpperCase();
+  const isNice = !L || niceSet.includes(L);
+  const q = (isNice ? NICE_PREFIX : NAUGHTY_PREFIX) + pick(isNice ? d.nice : d.naughty);
+  last = who + ": " + q;
+  $("sid").textContent = "Sample SNT-" + Math.floor(1000 + Math.random()*9000);
+  $("dname").textContent = d.name;
+  $("rn").textContent = who;
+  const s = $("stp"); s.className = "stamp " + (isNice ? "nice" : "naughty"); s.textContent = isNice ? "NICE" : "NAUGHTY";
+  void s.offsetWidth; s.classList.add("go");
+  $("q").textContent = q;
+  const nn = 26 - [...new Set(niceSet.replace(/[^A-Z]/g,""))].length;
+  const pct = Math.round(nn/26*100);
+  $("mt").style.width = pct + "%";
+  $("mn").textContent = pct + "% naughty"; $("mc").textContent = (100-pct) + "% nice";
+  $("method").textContent = L
+    ? "Methods: initial “" + L + "” screened against the " + d.name.split(" (")[0] + " reference list. Result: " + (isNice ? "nice" : "naughty") + "."
+    : "Methods: your initial confused the elves, so Santa gave you the benefit of the doubt.";
+  $("tt").textContent = "";
+  show("s4");
+}
+
+$("again").addEventListener("click", () => { $("nm").value = ""; $("dp").value = ""; show("s1"); $("nm").focus(); });
+$("cp").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(last + " (Santa's Lab, IRB Barcelona)"); $("tt").textContent = "Copied. Go and show your PI."; }
+  catch(_) { $("tt").textContent = "Couldn't copy here. Take a screenshot instead!"; }
+});
+
+/* tree with a DNA double-helix garland */
+(function(){
+  const t = $("tree"), NS = "http://www.w3.org/2000/svg";
+  const top = 34, base = 232, cx = 120, hw = y => (y-top)/(base-top)*100;
+  let h = '<rect x="106" y="230" width="28" height="30" rx="4" fill="#6b3b1f"/>';
+  h += '<polygon points="120,30 58,120 182,120" fill="#1f6b4c"/><polygon points="120,62 40,178 200,178" fill="#185a40"/><polygon points="120,104 20,236 220,236" fill="#124a34"/>';
+  h += '<polygon points="120,30 182,120 160,120" fill="#000" opacity=".18"/><polygon points="120,62 200,178 172,178" fill="#000" opacity=".18"/><polygon points="120,104 220,236 188,236" fill="#000" opacity=".18"/>';
+  let a = "", b = "", rungs = "";
+  for (let y = 52; y <= 226; y += 3) {
+    const w = hw(y)*.82, ph = y*0.075;
+    const xa = cx + w*Math.sin(ph), xb = cx + w*Math.sin(ph+Math.PI);
+    a += (a ? "L" : "M") + xa.toFixed(1) + " " + y; b += (b ? "L" : "M") + xb.toFixed(1) + " " + y;
+    if (y % 9 === 1 && Math.abs(Math.cos(ph)) > .35) rungs += '<line x1="'+xa.toFixed(1)+'" y1="'+y+'" x2="'+xb.toFixed(1)+'" y2="'+y+'" stroke="#fdfaf2" stroke-width="2" opacity=".55"/>';
+  }
+  h += rungs + '<path d="'+a+'" fill="none" stroke="#f2c14e" stroke-width="4" stroke-linecap="round"/><path d="'+b+'" fill="none" stroke="#e23a4f" stroke-width="4" stroke-linecap="round"/>';
+  const orn = [[96,100,"#f2c14e"],[146,140,"#e23a4f"],[84,160,"#fdfaf2"],[152,196,"#f2c14e"],[70,214,"#e23a4f"],[170,226,"#fdfaf2"],[110,206,"#f2c14e"],[132,90,"#fdfaf2"]];
+  h += orn.map(o => '<circle cx="'+o[0]+'" cy="'+o[1]+'" r="6" fill="'+o[2]+'"/><circle cx="'+(o[0]-2)+'" cy="'+(o[1]-2)+'" r="2" fill="#fff" opacity=".8"/>').join("");
+  const star = []; for (let i = 0; i < 10; i++) { const r = i%2 ? 8 : 19, an = -Math.PI/2 + i*Math.PI/5; star.push((120+r*Math.cos(an)).toFixed(1)+","+(26+r*Math.sin(an)).toFixed(1)); }
+  h += '<circle cx="120" cy="26" r="26" fill="#ffdf8a" opacity=".22"/><polygon points="'+star.join(" ")+'" fill="#ffdf8a" stroke="#f2c14e" stroke-width="2" stroke-linejoin="round"/>';
+  h += '<ellipse cx="120" cy="262" rx="96" ry="7" fill="#fdfaf2" opacity=".85"/>';
+  t.innerHTML = h;
+})();
+
+/* fairy lights */
+(function(){
+  const cols = ["#e23a4f","#f2c14e","#4fd18b","#6fc3ff","#fdfaf2"];
+  let h = '<path d="M0 8 Q 50 34 100 10 T 200 10 T 300 10 T 400 8" fill="none" stroke="#0a2a1f" stroke-width="2"/>';
+  for (let i = 0; i < 16; i++) {
+    const x = 12 + i*25, y = 14 + 12*Math.abs(Math.sin((x/100)*Math.PI));
+    h += '<rect x="'+(x-2)+'" y="'+(y-4)+'" width="4" height="5" fill="#333"/>';
+    h += '<ellipse class="bulb" style="animation-delay:'+(i%5*.45)+'s" cx="'+x+'" cy="'+(y+8)+'" rx="5" ry="8" fill="'+cols[i%5]+'"/>';
+  }
+  $("lights").innerHTML = h;
+})();
+
+/* snow */
+(function(){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = $("snow"), x = c.getContext("2d"); let W, H, f = [];
+  const size = () => { W = c.width = innerWidth*devicePixelRatio; H = c.height = innerHeight*devicePixelRatio; };
+  size(); addEventListener("resize", size);
+  for (let i = 0; i < 90; i++) f.push({x:Math.random(), y:Math.random(), r:Math.random()*2.4+.8, s:Math.random()*.0012+.0006, d:Math.random()*6.28});
+  (function loop(){
+    x.clearRect(0,0,W,H); x.fillStyle = "rgba(255,255,255,.85)";
+    for (const p of f) {
+      p.y += p.s; p.d += .01; p.x += Math.sin(p.d)*.0004;
+      if (p.y > 1.02) { p.y = -.02; p.x = Math.random(); }
+      x.beginPath(); x.arc(p.x*W, p.y*H, p.r*devicePixelRatio, 0, 6.283); x.fill();
+    }
+    requestAnimationFrame(loop);
+  })();
+})();
+}
+</script>
+</body>
+</html>
