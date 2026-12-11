@@ -242,13 +242,14 @@ fetch(DATA_URL)
   })
   .catch(err => { $("e1").textContent = "Santa's list could not be loaded (" + err.message + ")."; throw err; });
 
-/* names starting with the text first, then a word starting with it, then anywhere */
+/* current people before alumni; within each, names starting with the text first,
+   then a word starting with it, then anywhere */
 function search(text){
   const k = fold(text);
   if (k.length < MIN_CHARS) return [];
   const rank = p => p.key.startsWith(k) ? 0 : (" " + p.key).includes(" " + k) ? 1 : p.key.includes(k) ? 2 : 3;
   return people.map(p => [rank(p), p]).filter(x => x[0] < 3)
-    .sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name))
+    .sort((a, b) => (a[1].status === "alumni") - (b[1].status === "alumni") || a[0] - b[0] || a[1].name.localeCompare(b[1].name))
     .slice(0, MAX_SUGGESTIONS).map(x => x[1]);
 }
 
