@@ -174,13 +174,14 @@ footer b{color:var(--gold2)}
 /* ============================================================
    EDIT HERE ✦ settings
    ------------------------------------------------------------
-   The people, their list (good / naughty) and their quotes are read
-   from santas_list.csv, next to this page. To change a quote, edit
-   that file, then commit and push.
+   The people, their list (good / naughty) and their quotes are read,
+   on every visit, from the Google Sheet below (shared read-only).
+   To change a quote, edit the sheet: no commit or push needed.
+   https://docs.google.com/spreadsheets/d/1ix0awiZM0l2SW3N1-Fnma-Trdi2xCSoxmPMAHuxMUwM/edit?gid=22716839
    MIN_CHARS: letters to type before names are suggested.
    MAX_SUGGESTIONS: how many names are suggested at once.
    ============================================================ */
-const DATA_URL = "santas_list.csv";
+const DATA_URL = "https://docs.google.com/spreadsheets/d/1ix0awiZM0l2SW3N1-Fnma-Trdi2xCSoxmPMAHuxMUwM/export?format=csv&gid=22716839";
 const MIN_CHARS = 2;
 const MAX_SUGGESTIONS = 8;
 
